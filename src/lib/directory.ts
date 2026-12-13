@@ -52,6 +52,23 @@ export async function pickSaveDirectory(): Promise<FileSystemDirectoryHandle> {
   }
 }
 
+export type PermissionRequestSource = 'save' | 'allow';
+
+export function shouldRequestWritePermission(current: PermissionState, source: PermissionRequestSource): boolean {
+  if (current === 'granted') return false;
+  if (source === 'save') return current === 'prompt';
+  return current === 'prompt' || current === 'denied';
+}
+
+export async function ensureWritePermission(
+  handle: FileSystemDirectoryHandle,
+  source: PermissionRequestSource = 'save',
+): Promise<PermissionState> {
+  const current = await queryWritePermission(handle);
+  if (!shouldRequestWritePermission(current, source)) return current;
+  return requestWritePermission(handle);
+}
+
 export async function queryWritePermission(handle: FileSystemDirectoryHandle): Promise<PermissionState> {
   try {
     return await handle.queryPermission({ mode: 'readwrite' });

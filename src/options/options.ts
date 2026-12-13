@@ -5,8 +5,8 @@ import {
   pickSaveDirectory,
   PICKER_UNAVAILABLE_MESSAGE,
   PickerError,
+  ensureWritePermission,
   queryWritePermission,
-  requestWritePermission,
 } from '../lib/directory';
 import { loadDirectoryHandle, saveDirectoryHandle } from '../lib/idb';
 import { sanitizeDefaultFilename } from '../lib/filename';
@@ -82,7 +82,7 @@ async function onChooseFolder(): Promise<void> {
 
 async function onAllowAccess(): Promise<void> {
   if (!directory) return;
-  permission = await requestWritePermission(directory);
+  permission = await ensureWritePermission(directory, 'allow');
   setStatus(permission === 'granted' ? 'Folder access granted.' : 'Access was not granted.', permission === 'granted' ? 'ok' : 'error');
   render();
 }
