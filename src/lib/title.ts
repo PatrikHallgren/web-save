@@ -1,7 +1,6 @@
 export function cleanTitle(title: string): string {
   let text = title.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
-  text = text.replace(/^#+\s*/, '');
-  text = text.replace(/#/g, '');
+  text = text.replace(/^#{1,6}\s+/, '');
   text = text.replace(/[<>]/g, '');
   text = text.replace(/\s+/g, ' ').trim();
   const chars = [...text];
