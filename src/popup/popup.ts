@@ -3,13 +3,14 @@ import { appendSave } from '../lib/markdown-file';
 import {
   BLOCKED_DIRECTORY_MESSAGE,
   directoryPickerAvailable,
+  ensureWritePermission,
   pickSaveDirectory,
   PickerError,
   queryWritePermission,
-  requestWritePermission,
 } from '../lib/directory';
 import { loadDirectoryHandle, saveDirectoryHandle } from '../lib/idb';
 import { resolveTargetFilename } from '../lib/routing';
+import { readSavedTags } from '../lib/saved-tags';
 import { saveMarkdown } from '../lib/save-file';
 import { loadSettings, rememberTags } from '../lib/settings';
 import { normalizeTag } from '../lib/tags';
@@ -20,7 +21,10 @@ type SaveMode = 'selection' | 'page';
 const setupPanel = mustGet<HTMLElement>('setup-panel');
 const setupCopy = mustGet<HTMLElement>('setup-copy');
 const permissionPanel = mustGet<HTMLElement>('permission-panel');
+const permissionCopy = mustGet<HTMLElement>('permission-copy');
 const permissionFolder = mustGet<HTMLElement>('permission-folder');
+const availableField = mustGet<HTMLElement>('available-field');
+const availableTags = mustGet<HTMLElement>('available-tags');
 const banner = mustGet<HTMLElement>('banner');
 const titleInput = mustGet<HTMLInputElement>('title');
 const source = mustGet<HTMLElement>('source');
@@ -83,6 +87,7 @@ async function init(): Promise<void> {
     settings = await loadSettings();
     directory = await loadDirectoryHandle();
     if (directory) permission = await queryWritePermission(directory);
+    await loadAvailableTags();
   } catch (error) {
     setBanner(error instanceof Error ? error.message : 'Could not load Web Save.');
   }
@@ -139,15 +144,33 @@ async function chooseFolder(): Promise<void> {
 
 async function allowAccess(): Promise<void> {
   if (!directory) return;
-  permission = await requestWritePermission(directory);
-  if (permission !== 'granted') {
-    setStatus('Access was not granted. Choose the folder again if the browser prompt did not appear.', 'error');
-  }
+  permission = await ensureWritePermission(directory, 'allow');
+  if (permission === 'granted') await loadAvailableTags();
+  else setStatus('Access was not granted. Choose the folder again if the browser prompt did not appear.', 'error');
   render();
 }
 
+async function loadAvailableTags(): Promise<void> {
+  if (!settings || !directory || permission !== 'granted') return;
+  try {
+    const fromFiles = await readSavedTags(directory);
+    if (fromFiles.length) settings = await rememberTags(fromFiles);
+  } catch {
+    // The folder is not readable yet.
+  }
+}
+
 async function savePage(): Promise<void> {
-  if (!settings || !directory || !extracted || permission !== 'granted' || saving) return;
+  if (!settings || !directory || !extracted || saving) return;
+  if (permission !== 'granted') {
+    setStatus('Waiting for folder access…');
+    permission = await ensureWritePermission(directory, 'save');
+    if (permission !== 'granted') {
+      setStatus('Folder access was not granted. Use Allow access if the browser did not show a prompt.', 'error');
+      render();
+      return;
+    }
+  }
   const body =
     saveMode === 'selection' && extracted.selectionMarkdown.trim()
       ? extracted.selectionMarkdown
@@ -173,6 +196,7 @@ async function savePage(): Promise<void> {
       }),
     );
     settings = await rememberTags(tags);
+    await loadAvailableTags();
     setStatus(`Saved to ${route.filename}.`, 'ok');
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'Could not save the page.', 'error');
@@ -211,15 +235,42 @@ function addTag(raw: string): void {
 }
 
 function render(): void {
-  const ready = Boolean(extracted && directory && permission === 'granted' && !saving);
+  const folderName = directory?.name || 'the selected folder';
+  const canSave = Boolean(extracted && directory && !saving && (permission === 'granted' || permission === 'prompt'));
   setupPanel.hidden = Boolean(directory);
   permissionPanel.hidden = !directory || permission === 'granted';
-  permissionFolder.textContent = directory?.name || 'the selected folder';
-  saveButton.disabled = !ready;
+  permissionFolder.textContent = folderName;
+  permissionCopy.textContent =
+    permission === 'denied'
+      ? `Web Save needs permission again to write to ${folderName}.`
+      : `Save will ask for access to ${folderName} in this click if the browser has not kept it.`;
+  saveButton.disabled = !canSave;
   saveButton.textContent = saving ? 'Saving…' : 'Save page';
   renderChips();
+  renderAvailableTags();
   renderSuggestions();
   renderDestination();
+}
+
+function renderAvailableTags(): void {
+  const known = settings?.knownTags ?? [];
+  availableField.hidden = known.length === 0;
+  availableTags.replaceChildren();
+  for (const tag of known) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = `#${tag}`;
+    const selected = tags.some((item) => item.toLocaleLowerCase() === tag.toLocaleLowerCase());
+    button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    button.addEventListener('click', () => toggleTag(tag));
+    availableTags.append(button);
+  }
+}
+
+function toggleTag(tag: string): void {
+  const selected = tags.some((item) => item.toLocaleLowerCase() === tag.toLocaleLowerCase());
+  tags = selected ? tags.filter((item) => item.toLocaleLowerCase() !== tag.toLocaleLowerCase()) : [...tags, tag];
+  render();
 }
 
 function renderChips(): void {

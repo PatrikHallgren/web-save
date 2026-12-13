@@ -121,4 +121,31 @@ form {
 
 .suggestions button:hover { background: var(--accent-soft); }
 
+#available-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#available-field > span { color: var(--muted); }
+
+.available-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.available-tags button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  padding: 4px 10px;
+}
+
+.available-tags button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
 .destination, .status { min-height: 1.2em; font-size: 12px; }

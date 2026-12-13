@@ -1,6 +1,9 @@
 import { slug as githubSlug } from 'github-slugger';
 
-const OBSIDIAN_RAW = new Set([':', '/', '?', '@', '&', '=', '+', '$', ';', '#']);
+// Obsidian decodes Markdown fragments with decodeURI(), which does not turn
+// percent-encoded RFC 3986 reserved characters back into themselves. Leave
+// those characters written out. Commas are the common case: %2C stays "%2C".
+const OBSIDIAN_RAW = new Set([',', ';', '&', '+', '=', '$', '@', '!', "'", '*', ':', '/', '?', '#']);
 
 export function githubHeadingSlug(heading: string): string {
   const collapsed = githubSlug(heading).replace(/-+/g, '-').replace(/^-+|-+$/g, '');
