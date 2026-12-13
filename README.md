@@ -40,7 +40,7 @@ The popup suggests tags you have used before.
 
 Each entry has a `##` heading such as `## Page Title (2026-12-12)`. Saving the same title again on the same day produces `## Page Title (2026-12-12, 2)`. The entry also stores a hidden `<!-- WEB-SAVE-ENTRY: ... -->` comment, the source link, the saved time, tags, an optional note, and the extracted article. A horizontal rule separates each saved page.
 
-If text is selected on the page, the popup defaults to that selection and can switch to the full page. Article text comes from Readability, with a cleaned copy of the page body when Readability returns nothing useful. Headings inside the extracted page are demoted so the entry title stays the only `##` heading. Stray `#word` tokens in the extract are escaped so they are not treated as tags. Pictures are saved as ordinary links, not embedded images.
+If text is selected on the page, the popup defaults to that selection and can switch to the full page. Article text comes from Readability after hidden elements are removed. On app-style pages such as a GitHub pull request, a short or unrelated Readability result is replaced with the visible main content, without the nav, sidebar, or comment editor. Headings inside the extracted page are demoted so the entry title stays the only `##` heading. Stray `#word` tokens in the extract are escaped so they are not treated as tags. Pictures are saved as ordinary links, not embedded images.
 
 ## Index
 
