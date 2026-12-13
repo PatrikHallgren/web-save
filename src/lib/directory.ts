@@ -54,6 +54,13 @@ export async function pickSaveDirectory(): Promise<FileSystemDirectoryHandle> {
 
 export type PermissionRequestSource = 'save' | 'allow';
 
+export function folderPromptVisibility(hasFolder: boolean, permission: PermissionState): { setup: boolean; allow: boolean } {
+  return {
+    setup: !hasFolder,
+    allow: hasFolder && permission === 'denied',
+  };
+}
+
 export function shouldRequestWritePermission(current: PermissionState, source: PermissionRequestSource): boolean {
   if (current === 'granted') return false;
   if (source === 'save') return current === 'prompt';

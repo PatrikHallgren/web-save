@@ -49,7 +49,7 @@ Every save rebuilds the index between `<!-- WEB-SAVE-INDEX-START -->` and `<!-- 
 **Section link style**
 
 - **GitHub / VS Code** (default): `#page-title-2026-12-12`. Punctuation is removed the way GitHub does, and repeated hyphens are collapsed so a title such as `A | B` still lands on the heading.
-- **Obsidian**: the heading text itself. Spaces are `%20` and parentheses are `%28` / `%29`. Commas and other characters that Obsidian’s `decodeURI` would leave encoded stay written out, so `GGUF, MLX` does not become `GGUF%2C MLX`.
+- **Obsidian**: each saved heading gets a hidden block id such as `^ws-1a2b3c4d`. The index links to that id with `[[#^ws-1a2b3c4d|section]]`, so characters like `#`, commas, and pipes in the page title do not break the jump. Older saves pick up a block id the next time the index is rebuilt.
 
 ## Develop
 

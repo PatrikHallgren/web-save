@@ -1,45 +1,88 @@
 import { describe, expect, it } from 'vitest';
-import { encodeObsidianHeading } from '../src/lib/anchors';
-import { appendSave } from '../src/lib/markdown-file';
+import { assignBlockIds, blockIdFor } from '../src/lib/block-id';
+import { appendSave, rebuildIndex } from '../src/lib/markdown-file';
 
-const reserved = [',', ';', '&', '+', '=', '$', '@', '!', "'", '*', ':', '/', '?'] as const;
+const trickyTitle = 'Fix Obsidian commas, Brave folder prompts, and tag chips by PatrikHallgren · Pull Request #3 · PatrikHallgren/web-save';
 
-describe('Obsidian heading links', () => {
-  it('leaves decodeURI-preserved characters raw and still round-trips the heading', () => {
-    for (const char of reserved) {
-      const heading = `Pre ${char} post (2026-12-12)`;
-      const encoded = encodeObsidianHeading(heading);
-      expect(encoded, char).toContain(char);
-      expect(decodeURI(encoded), char).toBe(heading);
+describe('Obsidian block links', () => {
+  it('links headings that contain #, commas, pipes, carets, and brackets to a block id', () => {
+    const samples = [
+      trickyTitle,
+      'A, B; C & D + E = F $ G @ H',
+      'Caret ^ pipe | brackets [ok] slash / colon : (parens)',
+      'Quote "hi" and middle-dot · path',
+    ];
+    for (const title of samples) {
+      const file = appendSave('', {
+        title,
+        url: 'https://example.com/page',
+        savedAt: new Date('2026-12-12T12:00:00.000Z'),
+        tags: ['MD'],
+        body: 'Notes',
+        linkStyle: 'obsidian',
+        timeZone: 'UTC',
+      });
+      const links = blockLinks(file);
+      expect(links, title).toHaveLength(2);
+      expect(links[0], title).toBe(links[1]);
+      expect(links[0], title).toMatch(/^ws-[a-z0-9]+$/);
+      expect(file, title).toContain(`[[#^${links[0]}|section]]`);
+      expect(file, title).toContain(`^${links[0]}`);
+      expect(file, title).not.toContain('%23');
+      expect(file, title).not.toContain('%2C');
     }
-    expect(encodeObsidianHeading('GGUF, MLX')).toBe('GGUF,%20MLX');
-    expect(encodeObsidianHeading('GGUF, MLX')).not.toContain('%2C');
   });
 
-  it('encodes parentheses, brackets, quotes, and pipes only when decodeURI restores them', () => {
-    for (const char of ['(', ')', '[', ']', '|', '"']) {
-      const heading = `Pre ${char} post`;
-      expect(decodeURI(encodeObsidianHeading(heading)), char).toBe(heading);
-    }
+  it('adds block ids to older headings when the index is rebuilt', () => {
+    const heading = `${trickyTitle} (2026-12-12)`;
+    const meta = {
+      title: trickyTitle,
+      url: 'https://github.com/PatrikHallgren/web-save/pull/3',
+      savedAt: '2026-12-12T00:00:00.000Z',
+      tags: ['MD'],
+      heading,
+    };
+    const old = [
+      '<!-- WEB-SAVE-INDEX-START -->',
+      'old index',
+      '<!-- WEB-SAVE-INDEX-END -->',
+      '',
+      `## ${heading}`,
+      '',
+      `<!-- WEB-SAVE-ENTRY: ${JSON.stringify(meta)} -->`,
+      '',
+      'Source: [https://github.com/PatrikHallgren/web-save/pull/3](<https://github.com/PatrikHallgren/web-save/pull/3>)',
+    ].join('\n');
+
+    const rebuilt = rebuildIndex(old, 'obsidian', 'UTC');
+    const id = blockIdFor(meta);
+    expect(rebuilt).toContain(`## ${heading} ^${id}`);
+    expect(rebuilt.match(new RegExp(`\\[\\[#\\^${id}\\|section\\]\\]`, 'g'))).toHaveLength(2);
+    expect(rebuildIndex(rebuilt, 'obsidian', 'UTC')).toBe(rebuilt);
+
+    const github = rebuildIndex(rebuilt, 'github', 'UTC');
+    expect(github).toContain(`## ${heading}`);
+    expect(github).not.toContain(`^${id}`);
+    expect(github).not.toContain('[[#^');
+    expect(github).toContain('[section](<#');
   });
 
-  it('uses the same comma-safe target in the main index and under each tag', () => {
-    const title = 'Local UI to run and train LLMs and diffusion models. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, MiniMax-H3, Gemma 4, FLUX and more.';
+  it('keeps GitHub headings free of Obsidian block ids', () => {
     const file = appendSave('', {
-      title,
-      url: 'https://example.com/llm',
+      title: trickyTitle,
+      url: 'https://example.com/pr',
       savedAt: new Date('2026-12-12T12:00:00.000Z'),
-      tags: ['AI'],
-      body: 'Notes',
-      linkStyle: 'obsidian',
+      tags: [],
+      body: 'Body',
+      linkStyle: 'github',
       timeZone: 'UTC',
     });
-    const heading = `${title} (2026-12-12)`;
-    const targets = [...file.matchAll(/\[section\]\(<([^>\n]+)>\)/g)].map((match) => match[1] ?? '');
-    expect(targets).toHaveLength(2);
-    expect(targets[0]).toBe(targets[1]);
-    expect(targets[0]).not.toContain('%2C');
-    expect(targets[0]).toContain('GGUF,');
-    expect(decodeURI((targets[0] ?? '').slice(1))).toBe(heading);
+    expect(file).not.toMatch(/\^ws-[a-z0-9]+/);
+    expect(file).toContain('[section](<#');
+    expect(assignBlockIds([{ savedAt: '2026-12-12T00:00:00.000Z', url: 'https://example.com', heading: 'Same' }])[0]).toMatch(/^ws-[a-z0-9]+$/);
   });
 });
+
+function blockLinks(file: string): string[] {
+  return [...file.matchAll(/\[\[#\^(ws-[a-z0-9]+)\|section\]\]/g)].map((match) => match[1] ?? '');
+}
