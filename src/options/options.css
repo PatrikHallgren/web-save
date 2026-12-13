@@ -1,0 +1,66 @@
+@import "../styles/base.css";
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(420px 220px at 0% 0%, rgba(15, 107, 82, 0.12), transparent 60%),
+    var(--bg);
+}
+
+main {
+  width: min(720px, calc(100% - 32px));
+  margin: 32px auto 48px;
+}
+
+.hero {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.hero img { border-radius: 12px; }
+
+.hero p { margin-top: 4px; color: var(--muted); }
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.choice {
+  display: grid;
+  gap: 8px;
+}
+
+.choice label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+
+.choice strong { display: block; }
+
+.choice small { color: var(--muted); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.folder-name {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.status { min-height: 1.2em; }
