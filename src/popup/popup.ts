@@ -4,6 +4,7 @@ import {
   BLOCKED_DIRECTORY_MESSAGE,
   directoryPickerAvailable,
   ensureWritePermission,
+  folderPromptVisibility,
   pickSaveDirectory,
   PickerError,
   queryWritePermission,
@@ -237,8 +238,9 @@ function addTag(raw: string): void {
 function render(): void {
   const folderName = directory?.name || 'the selected folder';
   const canSave = Boolean(extracted && directory && !saving && (permission === 'granted' || permission === 'prompt'));
-  setupPanel.hidden = Boolean(directory);
-  permissionPanel.hidden = !directory || permission === 'granted';
+  const prompts = folderPromptVisibility(Boolean(directory), permission);
+  setupPanel.hidden = !prompts.setup;
+  permissionPanel.hidden = !prompts.allow;
   permissionFolder.textContent = folderName;
   permissionCopy.textContent =
     permission === 'denied'

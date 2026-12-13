@@ -1,7 +1,7 @@
 import GithubSlugger from 'github-slugger';
 import { slug as githubSlug } from 'github-slugger';
 import { describe, expect, it } from 'vitest';
-import { encodeObsidianHeading, githubHeadingSlug } from '../src/lib/anchors';
+import { githubHeadingSlug } from '../src/lib/anchors';
 import { appendSave, parseEntries, rebuildIndex } from '../src/lib/markdown-file';
 import type { AppendSaveInput } from '../src/lib/types';
 
@@ -118,7 +118,7 @@ describe('markdown index', () => {
 
   it('uses Obsidian encoded headings and GitHub slugs that account for earlier headings', () => {
     const obsidian = appendSave('', input({ linkStyle: 'obsidian', tags: ['news'] }));
-    expect(obsidian).toContain('[section](<#Hello%20World%20%282026-12-12%29>)');
+    expect(obsidian).toMatch(/\[\[#\^ws-[a-z0-9]+\|section\]\]/);
     expect(obsidian).not.toContain('#hello-world-2026-12-12');
 
     const first = appendSave('', input({ title: 'First', tags: [], body: '## Stolen (2026-12-13)\n\nParagraph' }));
@@ -150,15 +150,10 @@ describe('markdown index', () => {
     expect(githubTargets).toEqual([`#${collapsed}`, `#${collapsed}`]);
     expect(githubTargets.every((target) => !target.includes('--') && !target.includes(')'))).toBe(true);
 
-    const encoded = encodeObsidianHeading(heading);
-    expect(decodeURI(encoded)).toBe(heading);
-    expect(encoded).not.toContain(')');
-    expect(encoded).toContain('%7C');
-    expect(encoded).toContain('%28');
-    expect(encoded).toContain('%29');
-    const obsidianTargets = sectionTargets(obsidianFile);
-    expect(obsidianTargets).toEqual([`#${encoded}`, `#${encoded}`]);
-    expect(obsidianTargets[0]?.startsWith('#Say')).toBe(true);
+    const obsidianLinks = [...obsidianFile.matchAll(/\[\[#\^(ws-[a-z0-9]+)\|section\]\]/g)].map((match) => match[1]);
+    expect(obsidianLinks).toEqual([obsidianLinks[0], obsidianLinks[0]]);
+    expect(obsidianFile).toContain(`## ${heading} ^${obsidianLinks[0]}`);
+    expect(obsidianFile).not.toContain('[section](<#Say');
   });
 
   it('disambiguates anchors when punctuation collapses to the same GitHub slug', () => {

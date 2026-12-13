@@ -1,4 +1,5 @@
-import { dedupeSlug, githubHeadingSlug, sectionLink, sectionTarget } from './anchors';
+import { dedupeSlug, githubHeadingSlug, sectionLink } from './anchors';
+import { assignBlockIds, headingWithBlockId, obsidianBlockLink } from './block-id';
 import { formatHeadingDate, formatSaved } from './dates';
 import { listAtxHeadings } from './headings';
 import { linkifyImages } from './images';
@@ -88,7 +89,7 @@ export function sectionHrefs(
   before: string,
   after: string,
 ): string[] {
-  if (linkStyle === 'obsidian') return entries.map((entry) => sectionTarget(entry.heading, 'obsidian'));
+  if (linkStyle === 'obsidian') return assignBlockIds(entries).map((id) => obsidianBlockLink(id));
 
   const seen = new Map<string, number>();
   const hrefs: string[] = [];
@@ -105,15 +106,16 @@ export function sectionHrefs(
   assign(after);
 
   while (hrefs.length < entries.length) {
-    hrefs.push(sectionTarget(entries[hrefs.length]?.heading ?? 'Untitled', 'github', seen));
+    hrefs.push(`#${dedupeSlug(githubHeadingSlug(entries[hrefs.length]?.heading ?? 'Untitled'), seen)}`);
   }
   return hrefs.slice(0, entries.length);
 }
 
-function indexEntryLine(entry: EntryMeta, target: string, includeTags: boolean, timeZone?: string): string {
+function indexEntryLine(entry: EntryMeta, target: string, includeTags: boolean, timeZone: string | undefined, linkStyle: LinkStyle): string {
   const tags = includeTags && entry.tags.length ? ` — ${entry.tags.map((tag) => `#${tag}`).join(' ')}` : '';
   const date = savedDate(entry.savedAt, timeZone);
-  return `- [${markdownLabel(entry.heading)}](${markdownDestination(entry.url)}) — ${sectionLink(target)}${tags} — ${date}`;
+  const section = linkStyle === 'obsidian' ? target : sectionLink(target);
+  return `- [${markdownLabel(entry.heading)}](${markdownDestination(entry.url)}) — ${section}${tags} — ${date}`;
 }
 
 function renderIndex(
@@ -130,7 +132,7 @@ function renderIndex(
     lines.push('_No saved pages yet._');
   } else {
     entries.forEach((entry, index) => {
-      lines.push(indexEntryLine(entry, hrefs[index] ?? '#', true, timeZone));
+      lines.push(indexEntryLine(entry, hrefs[index] ?? '#', true, timeZone, linkStyle));
     });
   }
 
@@ -143,7 +145,7 @@ function renderIndex(
       lines.push(`#### #${tag}`, '');
       entries.forEach((entry, index) => {
         if (!entry.tags.includes(tag)) return;
-        lines.push(indexEntryLine(entry, hrefs[index] ?? '#', false, timeZone));
+        lines.push(indexEntryLine(entry, hrefs[index] ?? '#', false, timeZone, linkStyle));
       });
       lines.push('', '---', '');
     });
@@ -179,6 +181,17 @@ function stripTrailingRule(text: string): string {
   return text.replace(/(?:\n|\r)*---\s*$/g, '').trim();
 }
 
+export function syncBlockIds(markdown: string, linkStyle: LinkStyle): string {
+  const ids = assignBlockIds(parseEntries(markdown));
+  let index = 0;
+  return markdown.replace(/^## ([^\n]+)(\n+)(<!--\s*WEB-SAVE-ENTRY:)/gm, (match, heading: string, gap: string, comment: string) => {
+    const nextHeading = headingWithBlockId(heading, ids[index], linkStyle === 'obsidian');
+    index += 1;
+    if (heading === nextHeading) return match;
+    return `## ${nextHeading}${gap}${comment}`;
+  });
+}
+
 export function separateEntries(markdown: string): string {
   const text = markdown.trim();
   if (!text) return '';
@@ -208,7 +221,7 @@ function assembleDocument(before: string, indexBlock: string, after: string): st
 
 export function rebuildIndex(existing: string, linkStyle: LinkStyle, timeZone?: string): string {
   const { before, after } = splitAndClean(normalizeNewlines(existing));
-  const separated = separateEntries(after);
+  const separated = syncBlockIds(separateEntries(after), linkStyle);
   const entries = parseEntries(`${before}\n${separated}`);
   return assembleDocument(before, renderIndex(entries, linkStyle, before, separated, timeZone), separated);
 }
@@ -235,7 +248,7 @@ export function appendSave(existing: string, input: AppendSaveInput): string {
     neutralizeScrapedMarkers(input.body),
     input.timeZone,
   );
-  const separated = separateEntries(after ? `${after}\n\n${entry}` : entry);
+  const separated = syncBlockIds(separateEntries(after ? `${after}\n\n${entry}` : entry), input.linkStyle);
   const entries = parseEntries(`${before}\n${separated}`);
   const index = renderIndex(entries, input.linkStyle, before, separated, input.timeZone);
   return assembleDocument(before, index, separated);
