@@ -38,18 +38,18 @@ The popup suggests tags you have used before.
 
 ## What gets saved
 
-Each entry has a `##` heading such as `## Page Title (2026-12-12)`. Saving the same title again on the same day produces `## Page Title (2026-12-12, 2)`. The entry also stores a hidden `<!-- WEB-SAVE-ENTRY: ... -->` comment, the source link, the saved time, tags, an optional note, and the extracted article.
+Each entry has a `##` heading such as `## Page Title (2026-12-12)`. Saving the same title again on the same day produces `## Page Title (2026-12-12, 2)`. The entry also stores a hidden `<!-- WEB-SAVE-ENTRY: ... -->` comment, the source link, the saved time, tags, an optional note, and the extracted article. A horizontal rule separates each saved page.
 
-If text is selected on the page, the popup defaults to that selection and can switch to the full page. Article text comes from Readability, with a cleaned copy of the page body when Readability returns nothing useful. Headings inside the extracted page are demoted so the entry title stays the only `##` heading. Stray `#word` tokens in the extract are escaped so they are not treated as tags.
+If text is selected on the page, the popup defaults to that selection and can switch to the full page. Article text comes from Readability, with a cleaned copy of the page body when Readability returns nothing useful. Headings inside the extracted page are demoted so the entry title stays the only `##` heading. Stray `#word` tokens in the extract are escaped so they are not treated as tags. Pictures are saved as ordinary links, not embedded images.
 
 ## Index
 
-Every save rebuilds the index between `<!-- WEB-SAVE-INDEX-START -->` and `<!-- WEB-SAVE-INDEX-END -->`. The index lists each page’s name, original URL, in-file section link, tags, and saved date, plus a **By tag** section. Text you put above or below those markers is left in place. Marker text that arrived inside a scraped page is neutralized so it cannot break the index.
+Every save rebuilds the index between `<!-- WEB-SAVE-INDEX-START -->` and `<!-- WEB-SAVE-INDEX-END -->`. The index lists each page’s name, original URL, in-file section link, tags, and saved date, plus a **By tag** section. Every tag entry has the same kind of section link as the main index. Horizontal rules separate the main index, the tag groups, and the saved pages. Text you put above or below the index markers is left in place. Marker text that arrived inside a scraped page is neutralized so it cannot break the index.
 
 **Section link style**
 
-- **GitHub / VS Code** (default): `#page-title-2026-12-12`
-- **Obsidian**: `#Page%20Title%20(2026-12-12)`
+- **GitHub / VS Code** (default): `#page-title-2026-12-12`. Punctuation is removed the way GitHub does, and repeated hyphens are collapsed so a title such as `A | B` still lands on the heading.
+- **Obsidian**: the heading text itself, percent-encoded, with spaces as `%20` and parentheses as `%28` and `%29`, for example `#Page%20Title%20%282026-12-12%29`.
 
 ## Develop
 

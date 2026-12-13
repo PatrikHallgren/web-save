@@ -1,5 +1,7 @@
 import GithubSlugger from 'github-slugger';
+import { slug as githubSlug } from 'github-slugger';
 import { describe, expect, it } from 'vitest';
+import { encodeObsidianHeading, githubHeadingSlug } from '../src/lib/anchors';
 import { appendSave, parseEntries, rebuildIndex } from '../src/lib/markdown-file';
 import type { AppendSaveInput } from '../src/lib/types';
 
@@ -30,10 +32,13 @@ describe('markdown index', () => {
 
     expect(file.startsWith('<!-- WEB-SAVE-INDEX-START -->')).toBe(true);
     expect(file).toContain(
-      `- [Hello World (2026-12-12)](<https://example.com/a>) — [section](#${slug}) — #news — 2026-12-12`,
+      `- [Hello World (2026-12-12)](<https://example.com/a>) — [section](<#${slug}>) — #news — 2026-12-12`,
     );
     expect(file).toContain(`#### #news`);
-    expect(file).toContain(`- [Hello World (2026-12-12)](#${slug}) — 2026-12-12`);
+    expect(file).toContain(
+      `- [Hello World (2026-12-12)](<https://example.com/a>) — [section](<#${slug}>) — 2026-12-12`,
+    );
+    expect(file.split(`[section](<#${slug}>)`).length - 1).toBe(2);
     expect(file).toContain('## Hello World (2026-12-12)');
     expect(file).toContain('Source: [https://example.com/a](<https://example.com/a>)');
     expect(file).toMatch(/Saved: 2026-12-12 15:04\b/);
@@ -113,8 +118,8 @@ describe('markdown index', () => {
 
   it('uses Obsidian encoded headings and GitHub slugs that account for earlier headings', () => {
     const obsidian = appendSave('', input({ linkStyle: 'obsidian', tags: ['news'] }));
-    expect(obsidian).toContain('[section](#Hello%20World%20(2026-12-12))');
-    expect(obsidian).not.toContain('[section](#hello-world-2026-12-12)');
+    expect(obsidian).toContain('[section](<#Hello%20World%20%282026-12-12%29>)');
+    expect(obsidian).not.toContain('#hello-world-2026-12-12');
 
     const first = appendSave('', input({ title: 'First', tags: [], body: '## Stolen (2026-12-13)\n\nParagraph' }));
     const second = appendSave(first, input({ title: 'Stolen', tags: [], savedAt: new Date('2026-12-13T00:00:00.000Z'), body: 'Next' }));
@@ -124,8 +129,58 @@ describe('markdown index', () => {
     slugger.slug('First (2026-12-12)');
     slugger.slug('Stolen (2026-12-13)');
     const expected = slugger.slug('Stolen (2026-12-13)');
-    expect(second).toContain(`[section](#${expected})`);
+    expect(second).toContain(`[section](<#${expected}>)`);
     expect(expected.endsWith('-1')).toBe(true);
+  });
+
+  it('keeps section links intact for punctuation in both link styles', () => {
+    const title = 'Say "Hi" — A | B: C / D? #E ^F [G] (inner)';
+    const githubFile = appendSave('', input({ title, tags: ['news'] }));
+    const obsidianFile = appendSave('', input({ title, tags: ['news'], linkStyle: 'obsidian' }));
+    const heading = /^## (.+)$/m.exec(githubFile)?.[1] ?? '';
+    expect(heading).toBe(`${title} (2026-12-12)`);
+
+    const rawSlug = githubSlug(heading);
+    const collapsed = githubHeadingSlug(heading);
+    expect(rawSlug).toContain('--');
+    expect(collapsed).not.toContain('--');
+    expect(collapsed).toBe('say-hi-a-b-c-d-e-f-g-inner-2026-12-12');
+
+    const githubTargets = sectionTargets(githubFile);
+    expect(githubTargets).toEqual([`#${collapsed}`, `#${collapsed}`]);
+    expect(githubTargets.every((target) => !target.includes('--') && !target.includes(')'))).toBe(true);
+
+    const encoded = encodeObsidianHeading(heading);
+    expect(decodeURI(encoded)).toBe(heading);
+    expect(encoded).not.toContain(')');
+    expect(encoded).toContain('%7C');
+    expect(encoded).toContain('%28');
+    expect(encoded).toContain('%29');
+    const obsidianTargets = sectionTargets(obsidianFile);
+    expect(obsidianTargets).toEqual([`#${encoded}`, `#${encoded}`]);
+    expect(obsidianTargets[0]?.startsWith('#Say')).toBe(true);
+  });
+
+  it('disambiguates anchors when punctuation collapses to the same GitHub slug', () => {
+    const first = appendSave('', input({ title: 'A | B', tags: ['news'] }));
+    const second = appendSave(first, input({ title: 'A-B', tags: ['news'] }));
+    const targets = sectionTargets(second);
+    expect(targets).toContain('#a-b-2026-12-12');
+    expect(targets).toContain('#a-b-2026-12-12-1');
+    expect(targets.filter((target) => target === '#a-b-2026-12-12')).toHaveLength(2);
+    expect(targets.filter((target) => target === '#a-b-2026-12-12-1')).toHaveLength(2);
+  });
+
+  it('separates the index, tag groups, and saved entries with horizontal rules', () => {
+    const first = appendSave('', input());
+    const index = first.slice(first.indexOf('<!-- WEB-SAVE-INDEX-START -->'), first.indexOf('<!-- WEB-SAVE-INDEX-END -->'));
+    expect(index).toMatch(/# Index\n\n- [\s\S]*\n\n---\n\n### By tag\n\n#### #news/);
+    expect(index.trimEnd().endsWith('---')).toBe(true);
+
+    const second = appendSave(first, input({ title: 'Second Page', savedAt: new Date('2026-12-13T00:00:00.000Z') }));
+    expect(second).toMatch(/---\n\n## Second Page \(2026-12-13\)/);
+    expect(second.trimEnd().endsWith('---')).toBe(true);
+    expect(second.match(/\n---\n/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps metadata readable when values contain double hyphens', () => {
@@ -134,3 +189,7 @@ describe('markdown index', () => {
     expect(parseEntries(file)[0]?.url).toBe('https://example.com/a--b');
   });
 });
+
+function sectionTargets(file: string): string[] {
+  return [...file.matchAll(/\[section\]\(<([^>\n]+)>\)/g)].map((match) => match[1] ?? '');
+}
