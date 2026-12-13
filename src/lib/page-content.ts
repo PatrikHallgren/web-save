@@ -1,4 +1,5 @@
 import { Readability } from '@mozilla/readability';
+import { clearTableDisplayMarks, markTableDisplays, normalizeDataTables } from './normalize-tables';
 
 export const HIDDEN_MARK = 'data-web-save-hidden';
 
@@ -152,6 +153,8 @@ export function chooseVisibleContent(options: {
   const mainLength = options.main?.textLength ?? 0;
   const articleHtml = options.article?.html.trim() ?? '';
   const mainHtml = options.main?.html.trim() ?? '';
+  const mainKeepsTable = /<table[\s>]/i.test(mainHtml) && !/<table[\s>]/i.test(articleHtml);
+  if (mainKeepsTable && options.main) return { html: options.main.html, useArticleTitle: false };
   const mainIsRicher = Boolean(mainHtml) && mainLength >= 80 && articleLength < mainLength * 0.5;
   if (mainIsRicher && options.main) return { html: options.main.html, useArticleTitle: false };
   if (articleHtml && articleLength >= 200 && options.article) return { html: options.article.html, useArticleTitle: true };
@@ -178,7 +181,18 @@ export function extractDocumentContent(
   doc: Document,
   styleOf: (element: Element) => VisibilityStyle | null = styleOfDocument(doc),
 ): { title: string; html: string } {
-  const cleaned = cloneWithoutInvisible(doc, styleOf);
+  const hidden = markHiddenElements(doc, createHiddenChecker(styleOf));
+  const displays = markTableDisplays(doc, styleOf);
+  let cleaned: Document;
+  try {
+    const Parser = doc.defaultView?.DOMParser ?? DOMParser;
+    cleaned = new Parser().parseFromString(doc.documentElement.outerHTML, 'text/html');
+  } finally {
+    clearHiddenMarks(hidden);
+    clearTableDisplayMarks(displays);
+  }
+  removeHiddenMarks(cleaned);
+  normalizeDataTables(cleaned);
   const main = extractVisibleMain(cleaned);
   const body = extractVisibleBody(cleaned);
   const article = readArticle(cleaned);
