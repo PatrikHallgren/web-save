@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web Save</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon48.png" width="28" height="28" alt="" />
+        <div>
+          <h1>Web Save</h1>
+          <p>Append this page to Markdown</p>
+        </div>
+      </div>
+      <button id="open-settings" type="button" class="ghost">Settings</button>
+    </header>
+
+    <section id="setup-panel" class="callout" hidden>
+      <h2>Choose a save folder</h2>
+      <p id="setup-copy"></p>
+      <div class="row">
+        <button id="choose-folder" type="button" class="primary">Choose folder</button>
+      </div>
+    </section>
+
+    <section id="permission-panel" class="callout" hidden>
+      <h2>Allow folder access</h2>
+      <p>Web Save needs permission again to write to <strong id="permission-folder">the selected folder</strong>.</p>
+      <div class="row">
+        <button id="allow-access" type="button" class="primary">Allow access</button>
+        <button id="choose-folder-again" type="button" class="ghost">Choose folder</button>
+      </div>
+    </section>
+
+    <p id="banner" class="banner" hidden></p>
+
+    <form id="save-form">
+      <label class="field">
+        <span>Title</span>
+        <input id="title" name="title" type="text" required maxlength="180" />
+      </label>
+      <div class="source" id="source"></div>
+      <div id="selection-field" class="field" hidden>
+        <span>What to save</span>
+        <div class="segmented" role="group" aria-label="What to save">
+          <button id="mode-selection" type="button" aria-pressed="true">Selection</button>
+          <button id="mode-page" type="button" aria-pressed="false">Full page</button>
+        </div>
+      </div>
+      <div class="field">
+        <span>Tags</span>
+        <div class="tag-box">
+          <div id="chips"></div>
+          <input id="tag-input" type="text" placeholder="Add a tag and press Enter" autocomplete="off" spellcheck="false" />
+        </div>
+        <ul id="suggestions" class="suggestions" hidden></ul>
+      </div>
+      <label class="field">
+        <span>Note</span>
+        <textarea id="note" rows="2" maxlength="2000" placeholder="Optional note"></textarea>
+      </label>
+      <p id="destination" class="destination"></p>
+      <button id="save-button" class="primary full" type="submit">Save page</button>
+      <p id="status" class="status" role="status"></p>
+    </form>
+    <script type="module" src="/src/popup/popup.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Web Save settings</title>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <img src="icons/icon128.png" width="48" height="48" alt="" />
+        <div>
+          <h1>Web Save settings</h1>
+          <p>Pick a folder once. Each save appends to Markdown and rebuilds the index at the top of the file.</p>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Save folder</h2>
+        <p class="muted" id="folder-hint"></p>
+        <p class="folder-name" id="folder-name">No folder selected.</p>
+        <div class="row">
+          <button id="choose-folder" type="button" class="primary">Choose folder</button>
+          <button id="allow-access" type="button" class="ghost" hidden>Allow access</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>File</h2>
+        <label class="field">
+          <span>Default filename</span>
+          <input id="filename" type="text" spellcheck="false" />
+        </label>
+        <p class="muted" id="filename-preview"></p>
+      </section>
+
+      <section class="card">
+        <h2>Tagging mode</h2>
+        <div class="choice">
+          <label>
+            <input type="radio" name="tagging-mode" value="single" />
+            <span>
+              <strong>Single file</strong>
+              <small>Append every page to the default file. Tags stay on each entry and in the “By tag” index.</small>
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="tagging-mode" value="per-tag" />
+            <span>
+              <strong>Separate file per tag</strong>
+              <small>The first tag selects a file named after that tag. Extra tags stay inline. Untagged pages use the default file.</small>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Section links</h2>
+        <div class="choice">
+          <label>
+            <input type="radio" name="link-style" value="github" />
+            <span>
+              <strong>GitHub / VS Code</strong>
+              <small>Internal links use GitHub heading slugs, such as <code>#page-title-2026-12-12</code>.</small>
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="link-style" value="obsidian" />
+            <span>
+              <strong>Obsidian</strong>
+              <small>Internal links use the encoded heading, such as <code>#Page%20Title%20(2026-12-12)</code>.</small>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Known tags</h2>
+        <p class="muted">Suggestions in the popup come from tags you have saved before.</p>
+        <div id="known-tags" class="tags"></div>
+      </section>
+
+      <p id="status" class="status" role="status"></p>
+    </main>
+    <script type="module" src="/src/options/options.ts"></script>
+  </body>
+</html>

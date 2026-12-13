@@ -1,2 +1,58 @@
-# web-save
-Saves website text in a markdown file.
+# Web Save
+
+Web Save is a Manifest V3 Chrome extension. It extracts readable text from the active tab and appends it to a Markdown file in a folder you choose.
+
+## Build
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+`npm run build` writes an unpacked extension to `dist/`.
+
+## Load the extension
+
+1. Open `chrome://extensions`.
+2. Turn on **Developer mode**.
+3. Choose **Load unpacked**.
+4. Select the `dist/` folder.
+
+The extension asks only for `activeTab`, `scripting`, and `storage`.
+
+## Choose a folder
+
+Open the extension, then **Settings**, and choose a save folder. You can also choose the folder from the popup the first time you save.
+
+Chrome does not allow the File System Access API to write directly to **Desktop**, **Documents**, or **Downloads**. Create a subfolder, such as `Downloads/Web Saves`, and choose that. The folder handle is stored in IndexedDB. After a browser restart, use **Allow access** (a click is required) so Chrome can grant read/write permission again.
+
+File reads and writes happen in the popup or Settings page, one save at a time, so two quick saves cannot overwrite each other.
+
+## Tagging
+
+- **Single file** (default): every page is appended to the default file, `web-saves.md`, unless you change that name in Settings. Tags are written on the entry and grouped in the index.
+- **Separate file per tag**: the first tag selects `<tag>.md` in the chosen folder. Further tags stay on the entry. Pages with no tags use the default file. Each file keeps its own index.
+
+The popup suggests tags you have used before.
+
+## What gets saved
+
+Each entry has a `##` heading such as `## Page Title (2026-12-12)`. Saving the same title again on the same day produces `## Page Title (2026-12-12, 2)`. The entry also stores a hidden `<!-- WEB-SAVE-ENTRY: ... -->` comment, the source link, the saved time, tags, an optional note, and the extracted article.
+
+If text is selected on the page, the popup defaults to that selection and can switch to the full page. Article text comes from Readability, with a cleaned copy of the page body when Readability returns nothing useful. Headings inside the extracted page are demoted so the entry title stays the only `##` heading. Stray `#word` tokens in the extract are escaped so they are not treated as tags.
+
+## Index
+
+Every save rebuilds the index between `<!-- WEB-SAVE-INDEX-START -->` and `<!-- WEB-SAVE-INDEX-END -->`. The index lists each page’s name, original URL, in-file section link, tags, and saved date, plus a **By tag** section. Text you put above or below those markers is left in place. Marker text that arrived inside a scraped page is neutralized so it cannot break the index.
+
+**Section link style**
+
+- **GitHub / VS Code** (default): `#page-title-2026-12-12`
+- **Obsidian**: `#Page%20Title%20(2026-12-12)`
+
+## Develop
+
+- `npm test` runs the unit tests (index rebuilds, heading disambiguation, anchors, filenames, `#word` escaping, and tag routing).
+- `npm run build` refreshes the icons, bundles the popup and Settings page, and bundles the page extractor.
+- Extraction libraries are bundled locally. The extension does not load remote code.
