@@ -1,6 +1,7 @@
 import TurndownService from 'turndown';
 import { gfm } from 'turndown-plugin-gfm';
 import { prepareExtractedMarkdown } from './prepare-markdown';
+import { installTableRules } from './tables';
 
 const URL_ATTRS = ['href', 'src', 'poster', 'data-src'];
 
@@ -15,6 +16,7 @@ function turndown(): TurndownService {
       emDelimiter: '*',
     });
     service.use(gfm);
+    installTableRules(service);
   }
   return service;
 }
